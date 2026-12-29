@@ -1,99 +1,35 @@
-# Quantitative-Data-Pipelines
+# Quantitative Data Pipelines
 
-Data engineering and unsupervised machine learning pipelines applied to real-world datasets. The repository covers the full preparation and modeling lifecycle: raw data cleaning and normalization, followed by multi-algorithm clustering experiments including K-Means, HDBSCAN, DBSCAN, Gaussian Mixture Models, and hierarchical methods.
+Clean a tabular dataset, compare cluster assignments, and see how much of the data each method actually covers. This repository now has a local, reproducible path in addition to the historical `DataCleaning/` and `clustering/models/` notebooks.
 
-## Overview
+## Try the complete pipeline
 
-High-quality, well-shaped data is a prerequisite for any reliable ML model. This repository demonstrates professional data preprocessing and exploratory clustering analysis using a real car sales dataset. The `DataCleaning` module prepares the raw dataset for modeling through systematic imputation and normalization. The `clustering` module then applies and compares multiple unsupervised learning algorithms to identify natural groupings — work performed during a Data Science internship at Kestone Integrated Marketing Services.
+From the repository root, with Python 3.10+:
 
-## Modules
-
-### `DataCleaning/`
-
-A Jupyter notebook (`clean.ipynb`) performing systematic data preparation on the `Car Sell Dataset.csv` (approximately 11MB of car sales records). Operations include:
-
-*   Missing value imputation using median and mode strategies.
-*   Outlier detection and handling via IQR-based filtering.
-*   Categorical encoding and feature type normalization.
-*   DataFrame reshaping and preparation for clustering input.
-
-### `clustering/`
-
-A structured directory containing the full suite of clustering experiments run on the cleaned dataset.
-
-**`clustering/models/`** — The primary model notebooks:
-
-| Notebook | Algorithm | Description |
-|---|---|---|
-| `KMeans.ipynb` | K-Means | Segment data using elbow method and silhouette analysis to find optimal cluster count |
-| `optimal_kmeans.ipynb` | K-Means (optimized) | Refines the K-Means run with scaled features and centroid visualization |
-| `HDBSC.ipynb` | HDBSCAN | Hierarchical density-based clustering for arbitrarily shaped clusters |
-| `HDBScan_PRedict.ipynb` | HDBSCAN Prediction | Applies a trained HDBSCAN model to new data points |
-| `DB_scan.ipynb` | DBSCAN | Density-based spatial clustering with noise identification |
-| `hirarch.ipynb` | Hierarchical (agglomerative) | Ward linkage dendrogram visualization and flat cluster extraction |
-| `gauss.ipynb` | Gaussian Mixture Model | Probabilistic soft-assignment clustering with BIC model selection |
-| `embed_cluster.ipynb` | Embedding + Clustering | Applies dimensionality reduction before clustering for high-dimensional features |
-| `rew_data_embeddding.ipynb` | Raw Embedding | Explores embedding representations of raw features |
-| `ldx.ipynb` | LDA | Latent Dirichlet Allocation exploration for topic-based grouping |
-| `models_for_cluster.ipynb` | Model comparison | Side-by-side comparison of algorithm outputs |
-| `alldata.ipynb` | Full dataset run | Clustering experiment across the complete unpruned dataset |
-
-**`clustering/input_data/`** — Holds preprocessed dataset versions ready for model input.
-
-**`clustering/output/`** — Stores cluster label outputs and evaluation metric logs.
-
-## Technology Stack
-
-*   **Language:** Python 3.10+
-*   **Environment:** Jupyter Notebook
-*   **Data Processing:** `pandas`, `numpy`
-*   **Machine Learning:** `scikit-learn` (K-Means, DBSCAN, Agglomerative, GMM), `hdbscan`
-*   **Visualization:** `matplotlib`, `seaborn`
-
-## Prerequisites
-
-1.  Python 3.10 or higher.
-2.  Jupyter Notebook or JupyterLab installed.
-3.  Sufficient RAM for processing the full car sales dataset (recommend 8GB+).
-
-## Setup and Installation
-
-1.  Clone the repository:
-    ```bash
-    git clone https://github.com/AbinashBalaraman/Quantitative-Data-Pipelines.git
-    cd Quantitative-Data-Pipelines
-    ```
-
-2.  Initialize and activate a virtual environment:
-    ```bash
-    python -m venv venv
-    source venv/bin/activate  # On Windows: venv\Scripts\activate
-    ```
-
-3.  Install dependencies:
-    ```bash
-    pip install pandas numpy scikit-learn hdbscan matplotlib seaborn jupyterlab
-    ```
-
-## Usage
-
-Start by running the data cleaning notebook to prepare the dataset:
-
-```bash
-cd DataCleaning
-jupyter notebook clean.ipynb
+```sh
+python -m venv .venv
+# Activate .venv (e.g. source .venv/bin/activate on macOS/Linux).
+python -m pip install -r requirements-demo.txt
+python pipeline.py --demo --out results/demo
+python -m unittest discover -s tests -v
 ```
 
-Then run any clustering model from the models directory:
+The example **invents** 90 vehicle records (year, mileage, price and body style) with missing values and one outlier. It uses no company data, network, models, API keys or notebooks. Re-running with the same seed and package versions gives the same results; use a new output directory each time.
 
-```bash
-cd clustering/models
-jupyter notebook KMeans.ipynb
-# or any other model notebook
+To use your own **local** CSV, select features explicitly:
+
+```sh
+python pipeline.py --input cars.csv --numeric model_year km asking_price --categorical body --out results/local
 ```
 
-Input datasets must be placed in `clustering/input_data/` after the cleaning step. Cluster label outputs are written to `clustering/output/`.
+Choose only features you are allowed to process. **Do not select names, addresses, free text or identifiers**; selected features appear in `cleaned.csv`. Unselected columns never appear in output. The comparison handles 5–5,000 input rows and up to 128 values per categorical feature to bound in-memory work.
 
-## License
+## What to inspect
 
-Standard MIT License applies.
+- **`cleaned.csv`**: one input row in original order, median/mode imputation, numeric IQR capping (except zero-IQR features). Invalid or infinite numeric values count as missing.
+- **`labels.csv`**: 1-based data row and segment assigned by K-means, Gaussian mixture, agglomerative, DBSCAN and HDBSCAN. Density noise is labeled `-1`; numeric cluster labels have no ordering or business meaning.
+- **`comparison.json`**: source type, row count, preprocessing counts, models, coverage and silhouette. Numeric features are standardized; categories are one-hot encoded. K-means selects 2–6 clusters by silhouette, agglomerative uses that count, and Gaussian mixture selects components by BIC. The two density models use fixed example parameters, not universally optimal settings. Their silhouette excludes noise and is null when undefined. Compare coverage alongside it.
+
+## Historical notebooks
+
+The original notebooks and output illustrations are preserved unchanged. Their paths, spreadsheets, embeddings, column names and exploratory cells are specific to the source projects; the input files are **not bundled**. The cleaning notebook includes workbook-based analysis and is not an automatic producer of the embedding arrays expected by all clustering notebooks. The demo is a separate reproducible teaching workflow, **not a reconstruction of a private dataset or the original internship results**. Running a historical experiment requires its authorized matching inputs and notebook-specific dependencies; output files should remain local.
